@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest==8.3.4
+pytest-cov==6.0.0
+ruff==0.8.4
+# Required by starlette's TestClient, which the API tests use. It is not
+# imported by our source, so a plain import audit will not surface it.
+httpx==0.28.1

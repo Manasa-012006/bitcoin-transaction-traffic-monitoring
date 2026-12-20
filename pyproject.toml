@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trinetra"
+version = "0.1.0"
+description = "AI-powered monitoring & analysis of Bitcoin transaction traffic (SIH26146)"
+requires-python = ">=3.11"
+readme = "README.md"
+
+# Runtime pins live in requirements.txt so the offline wheelhouse and the
+# installed package can never drift apart. Do not duplicate them here.
+dependencies = []
+
+[project.scripts]
+trinetra = "trinetra.cli:app"
+
+[tool.setuptools.packages.find]
+# Two roots: the application lives under src/, while the synthetic generator
+# sits at the repo root so it reads as a separable deliverable rather than an
+# internal module. `include` keeps discovery from sweeping up tests/ and data/.
+where = ["src", "."]
+include = ["trinetra*", "datagen*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q --strict-markers"
+markers = [
+    "slow: takes more than a few seconds",
+    "offline: asserts no network access is performed",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "datagen"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = [
+    "E501",  # line length is handled by the formatter
+    "B008",  # Typer's Option()/Argument() defaults are the documented idiom
+]

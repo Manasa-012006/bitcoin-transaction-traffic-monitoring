@@ -1,0 +1,72 @@
+# SIH26146 — Trinetra runtime dependencies
+# FULLY PINNED. Offline install: pip install --no-index --find-links=wheelhouse/ -r requirements.txt
+# Rebuild wheelhouse after ANY change here: ./scripts/build_wheelhouse.sh
+
+# --- core / ingest -----------------------------------------------------------
+pydantic==2.11.7
+typer==0.15.2
+# click is pinned explicitly, not left to the resolver: click>=8.2 changed
+# Parameter.make_metavar() and breaks typer 0.15.x help rendering at runtime.
+click==8.1.8
+PyYAML==6.0.2
+python-dateutil==2.9.0.post0
+
+# --- storage / dataframes ----------------------------------------------------
+duckdb==1.1.3
+pyarrow==18.1.0
+numpy==2.1.3
+pandas==2.2.3
+# Declared explicitly, not left to pandas to drag in: DuckDB's Python client
+# requires pytz to return TIMESTAMPTZ columns, and every timestamp in this
+# schema is tz-aware. Without it any query selecting a timestamp raises
+# InvalidInputException at runtime.
+pytz==2026.3.post1
+
+# --- geo enrichment (offline .mmdb lookups) ----------------------------------
+geoip2==4.8.1
+maxminddb==2.6.2
+
+# --- graph -------------------------------------------------------------------
+networkx==3.4.2
+
+# --- machine learning --------------------------------------------------------
+scipy==1.14.1
+scikit-learn==1.6.0
+shap==0.46.0
+
+# xgboost-cpu, NOT xgboost. The regular Linux xgboost wheel declares
+#   nvidia-nccl-cu12; platform_system == 'Linux' and platform_machine != 'aarch64'
+# for multi-GPU training, which drags a 342 MB CUDA wheel into the offline
+# bundle for a feature this project never uses. xgboost-cpu is the XGBoost
+# project's own CPU-only distribution: same `import xgboost`, no nvidia deps,
+# and it publishes both linux and win_amd64 wheels so one pin covers both
+# development and delivery. Same class of trap as the torch CUDA default.
+# xgboost-cpu publishes no macOS wheel, so on a Mac the regular package is used:
+# its macOS wheels carry no CUDA dependency (that marker is Linux-only). Same
+# version, same `import xgboost`. macOS also needs `brew install libomp`.
+xgboost-cpu==2.1.3; sys_platform != "darwin"
+xgboost==2.1.3; sys_platform == "darwin"
+
+# NOT torch, and NOT gensim. Both were planned; neither is here, and the reasons
+# are worth keeping because they are the same reason.
+#
+# gensim 4.3.x imports scipy.linalg.triu, removed in scipy>=1.13 — broken on
+# Python 3.12. So Node2Vec became biased walks → PPMI → truncated SVD, which is
+# the same factorization skip-gram performs implicitly (Levy & Goldberg 2014).
+#
+# torch was then carried solely for the Phase 6 autoencoders, at 167 MB — 38% of
+# the entire offline wheelhouse — for one torch.manual_seed() call in a
+# try/except. The temporal autoencoder is linear, and a linear autoencoder under
+# squared error has PCA as its global optimum (Baldi & Hornik 1989), so it is
+# solved exactly by an SVD instead of approached by SGD. Deterministic, and the
+# release tarball is 167 MB smaller. See src/trinetra/models/sequence.py.
+
+# --- API ---------------------------------------------------------------------
+fastapi==0.115.6
+uvicorn==0.34.0
+
+# --- investigative export ------------------------------------------------------
+# Pure Python, no cairo/wkhtmltopdf/headless browser behind it. That matters
+# here more than usual: a PDF writer needing a native toolchain would be the one
+# component that cannot install from a wheelhouse onto an offline Linux box.
+reportlab==4.2.5

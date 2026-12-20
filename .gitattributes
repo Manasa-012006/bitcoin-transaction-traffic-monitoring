@@ -1,0 +1,14 @@
+# Shell scripts and the Makefile must keep LF endings regardless of the platform
+# they are edited on. This is not a style preference: a .sh file checked out with
+# CRLF fails on Linux at the shebang with
+#     /usr/bin/env: 'bash\r': No such file or directory
+# and install.sh shipped that way would fail on the very first command a judge
+# runs on a clean Ubuntu box. It did, until it was caught.
+*.sh        text eol=lf
+Makefile    text eol=lf
+install.sh  text eol=lf
+
+# Same reasoning for anything the Linux target executes or parses.
+*.yaml      text eol=lf
+*.yml       text eol=lf
+*.sql       text eol=lf
